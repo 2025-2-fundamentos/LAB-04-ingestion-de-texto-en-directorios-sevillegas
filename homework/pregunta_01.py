@@ -71,3 +71,45 @@ def pregunta_01():
 
 
     """
+    import zipfile
+    import os
+    import pandas as pd
+
+    # Definir rutas
+    zip_path = "files/input.zip"
+    extract_path = "files/input"
+    output_path = "files/output"
+
+    # Descomprimir el archivo zip
+    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        zip_ref.extractall("files/")
+
+    # Crear carpeta output si no existe
+    os.makedirs(output_path, exist_ok=True)
+
+    # Función para procesar un dataset (train o test)
+    def process_dataset(dataset_type):
+        data = []
+        dataset_path = os.path.join(extract_path, dataset_type)
+        
+        # Iterar sobre cada sentimiento (negative, positive, neutral)
+        for sentiment in ["negative", "positive", "neutral"]:
+            sentiment_path = os.path.join(dataset_path, sentiment)
+            
+            # Iterar sobre cada archivo .txt en el directorio
+            for filename in sorted(os.listdir(sentiment_path)):
+                if filename.endswith(".txt"):
+                    file_path = os.path.join(sentiment_path, filename)
+                    with open(file_path, "r", encoding="utf-8") as f:
+                        phrase = f.read().strip()
+                    data.append({"phrase": phrase, "target": sentiment})
+        
+        return pd.DataFrame(data)
+
+    # Procesar train y test datasets
+    train_df = process_dataset("train")
+    test_df = process_dataset("test")
+
+    # Guardar los archivos CSV
+    train_df.to_csv(os.path.join(output_path, "train_dataset.csv"), index=False)
+    test_df.to_csv(os.path.join(output_path, "test_dataset.csv"), index=False)
